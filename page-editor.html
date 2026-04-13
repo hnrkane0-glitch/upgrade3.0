@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuickCart — Page Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a0a;--bg:#fafaf8;--white:#fff;--off:#f4f3ef;
+  --accent:#ff4d00;--accent2:#ff6b35;--gold:#f5c842;
+  --green:#00875a;--border:#e8e6e0;--ink2:#4a4a4a;--ink3:#888;--ink4:#bbb;
+  --card:#fff;--grey1:#f5f5f5;--grey2:#ebebeb;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
+button,input,select,textarea{font-family:inherit;}
+
+/* ─── TOP BAR ─── */
+.top-bar{
+  background:#0a0a0a;height:52px;display:flex;align-items:center;padding:0 16px;gap:12px;
+  border-bottom:1px solid #1a1a1a;z-index:200;position:relative;flex-shrink:0;
+}
+.tb-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:6px;}
+.tb-logo .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+.tb-logo span{color:var(--accent);}
+.tb-logo em{font-style:normal;font-size:10px;color:rgba(255,255,255,.3);font-weight:500;margin-left:4px;font-family:'DM Sans',sans-serif;}
+.tb-sep{width:1px;height:24px;background:#333;margin:0 4px;}
+.tb-device-btns{display:flex;gap:3px;}
+.tb-dev{background:none;border:1px solid #333;color:#666;font-size:14px;padding:5px 10px;cursor:pointer;transition:.15s;}
+.tb-dev.on,.tb-dev:hover{color:#fff;background:rgba(255,255,255,.08);border-color:#555;}
+.tb-url{flex:1;background:#111;border:1px solid #222;color:#666;font-size:11px;padding:6px 12px;font-family:'DM Mono',monospace;outline:none;max-width:360px;}
+.tb-actions{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.tb-btn{padding:7px 16px;font-size:10px;font-weight:700;border:none;cursor:pointer;transition:.2s;letter-spacing:.06em;text-transform:uppercase;}
+.tb-btn-ghost{background:none;border:1px solid #444;color:#999;}
+.tb-btn-ghost:hover{color:#fff;border-color:#fff;}
+.tb-btn-accent{background:var(--accent);color:#fff;}
+.tb-btn-accent:hover{background:var(--accent2);}
+.unsaved-badge{background:var(--accent);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;letter-spacing:.06em;}
+
+/* ─── MAIN LAYOUT ─── */
+.editor-layout{display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 52px);}
+
+/* ─── LEFT PANEL ─── */
+.left-panel{
+  background:#fff;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;height:100%;overflow:hidden;
+}
+.lp-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.lp-tab{flex:1;padding:10px 6px;font-size:10px;font-weight:700;border:none;background:#fff;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;letter-spacing:.06em;text-transform:uppercase;}
+.lp-tab.on{color:var(--ink);border-bottom-color:var(--accent);}
+.lp-content{flex:1;overflow-y:auto;overflow-x:hidden;}
+
+/* Layers panel */
+.layer-item{
+  display:flex;align-items:center;gap:8px;padding:9px 14px;
+  border-bottom:1px solid var(--grey2);cursor:pointer;transition:.12s;
+  user-select:none;
+}
+.layer-item:hover{background:var(--grey1);}
+.layer-item.selected{background:#fff5f0;border-left:3px solid var(--accent);}
+.layer-drag{color:var(--ink4);font-size:14px;cursor:grab;}
+.layer-ico{font-size:16px;width:22px;text-align:center;}
+.layer-name{flex:1;font-size:12px;font-weight:500;}
+.layer-vis{background:none;border:none;color:var(--ink4);font-size:14px;cursor:pointer;padding:2px 4px;}
+.layer-vis:hover{color:var(--ink);}
+
+/* Properties panel */
+.prop-section{border-bottom:1px solid var(--border);}
+.prop-section-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;cursor:pointer;background:var(--grey1);
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);
+}
+.prop-section-hd:hover{background:var(--grey2);}
+.prop-section-body{padding:12px 14px;background:#fff;}
+.prop-field{margin-bottom:10px;}
+.prop-field label{display:block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;}
+.prop-field input,.prop-field select,.prop-field textarea{
+  width:100%;border:1px solid var(--border);padding:7px 10px;font-size:12px;
+  outline:none;transition:.15s;background:#fff;color:var(--ink);
+}
+.prop-field input:focus,.prop-field select:focus,.prop-field textarea:focus{border-color:var(--ink);}
+.prop-field textarea{resize:vertical;min-height:60px;}
+.color-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.color-row label{font-size:11px;color:var(--ink2);flex:1;}
+.color-row input[type=color]{width:36px;height:28px;border:1px solid var(--border);cursor:pointer;padding:2px;}
+.color-val{font-size:10px;color:var(--ink3);font-family:'DM Mono',monospace;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--grey1);}
+.toggle-row:last-child{border-bottom:none;}
+.toggle-row span{font-size:12px;color:var(--ink2);}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-sl{position:absolute;inset:0;background:var(--grey3);transition:.2s;border-radius:20px;cursor:pointer;}
+.toggle input:checked+.toggle-sl{background:var(--accent);}
+.toggle-sl::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.toggle input:checked+.toggle-sl::before{transform:translateX(16px);}
+.preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;}
+.preset{border:2px solid transparent;padding:8px 3px;cursor:pointer;text-align:center;font-size:9px;font-weight:700;transition:.15s;}
+.preset:hover,.preset.sel{border-color:var(--ink);}
+
+/* Right preview panel */
+.preview-panel{
+  background:#ccc;display:flex;flex-direction:column;height:100%;overflow:hidden;
+  position:relative;
+}
+.preview-bar{
+  background:#1a1a1a;padding:8px 14px;display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+.preview-zoom{font-size:11px;color:#666;font-family:'DM Mono',monospace;}
+.iframe-wrap{
+  flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;
+  padding:12px;position:relative;
+}
+.iframe-wrap iframe{
+  border:none;box-shadow:0 4px 32px rgba(0,0,0,.25);background:#fff;
+  transition:width .3s,height .3s;
+}
+
+/* Click-to-edit overlay hints */
+.edit-hint{
+  position:fixed;bottom:60px;left:50%;transform:translateX(-50%);
+  background:#0a0a0a;color:#fff;font-size:11px;font-weight:600;padding:8px 18px;
+  letter-spacing:.04em;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;
+}
+.edit-hint.show{opacity:1;}
+
+/* Bottom status bar */
+.status-bar{
+  position:fixed;bottom:0;left:0;right:0;height:28px;background:#0a0a0a;
+  display:flex;align-items:center;padding:0 14px;gap:16px;z-index:200;
+}
+.status-item{font-size:10px;color:#555;font-family:'DM Mono',monospace;}
+.status-item.green{color:#4ade80;}
+.status-item.orange{color:var(--accent);}
+
+/* Undo/Redo buttons */
+.tb-undo{background:none;border:1px solid #333;color:#888;padding:5px 10px;font-size:14px;cursor:pointer;transition:.15s;}
+.tb-undo:hover{color:#fff;border-color:#666;}
+
+/* Responsive sidebar width control */
+.resize-handle{
+  position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;
+  background:transparent;z-index:10;
+}
+.resize-handle:hover,.resize-handle.dragging{background:var(--accent);}
+
+/* Element highlight when selected in iframe */
+.selection-marker{
+  position:absolute;border:2px solid var(--accent);pointer-events:none;
+  z-index:9999;transition:.1s;
+  box-shadow:0 0 0 1px rgba(255,77,0,.3);
+}
+.selection-label{
+  position:absolute;top:-22px;left:0;background:var(--accent);color:#fff;
+  font-size:9px;font-weight:700;padding:2px 7px;letter-spacing:.06em;
+  text-transform:uppercase;white-space:nowrap;
+}
+
+@media(max-width:768px){
+  .editor-layout{grid-template-columns:1fr;}
+  .left-panel{position:fixed;left:0;top:52px;bottom:28px;z-index:100;transform:translateX(-100%);transition:.3s;box-shadow:4px 0 20px rgba(0,0,0,.15);}
+  .left-panel.open{transform:translateX(0);}
+  .preview-panel{display:flex;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="tb-logo"><div class="dot"></div>Quick<span>Cart</span><em>Editor</em></div>
+  <div class="tb-sep"></div>
+  <div class="tb-device-btns">
+    <button class="tb-dev on" id="dev-desktop" onclick="setDevice('desktop')" title="Desktop">🖥</button>
+    <button class="tb-dev" id="dev-tablet" onclick="setDevice('tablet')" title="Tablet">📱</button>
+    <button class="tb-dev" id="dev-mobile" onclick="setDevice('mobile')" title="Mobile">📲</button>
+  </div>
+  <input class="tb-url" id="url-bar" readonly value="store.html — Live Preview">
+  <div class="tb-actions">
+    <button class="tb-undo" onclick="historyUndo()" title="Undo">↩</button>
+    <button class="tb-undo" onclick="historyRedo()" title="Redo">↪</button>
+    <span class="unsaved-badge" id="unsaved-badge" style="display:none;">● Unsaved</span>
+    <button class="tb-btn tb-btn-ghost" onclick="openStore()">↗ View Live</button>
+    <button class="tb-btn tb-btn-accent" onclick="saveAndPublish()">💾 Save & Publish</button>
+    <button class="tb-btn tb-btn-ghost" onclick="goBack()">← Dashboard</button>
+  </div>
+</div>
+
+<!-- EDITOR LAYOUT -->
+<div class="editor-layout">
+  <!-- LEFT: CONTROLS -->
+  <div class="left-panel" id="left-panel">
+    <div class="resize-handle" id="resize-handle"></div>
+    <div class="lp-tabs">
+      <button class="lp-tab on" onclick="switchTab('layers',this)">Layers</button>
+      <button class="lp-tab" onclick="switchTab('design',this)">Design</button>
+      <button class="lp-tab" onclick="switchTab('seo',this)">SEO</button>
+    </div>
+    <div class="lp-content" id="lp-content">
+      <!-- LAYERS TAB -->
+      <div id="tab-layers">
+        <div style="padding:10px 14px;background:var(--grey1);border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;">
+          Sections
+          <span style="font-size:9px;color:var(--ink4);">Drag to reorder</span>
+        </div>
+        <div id="layers-list"></div>
+      </div>
+
+      <!-- DESIGN TAB -->
+      <div id="tab-design" style="display:none;">
+        <!-- Colors -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🎨 Colors</div>
+          <div class="prop-section-body">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ink3);letter-spacing:.08em;margin-bottom:8px;">Quick Presets</div>
+            <div class="preset-grid">
+              <div class="preset" style="background:#0a0a0a;color:#fff;" onclick="applyPreset('dark',this)">Dark</div>
+              <div class="preset" style="background:#fff;color:#000;border:1px solid #ddd;" onclick="applyPreset('light',this)">Light</div>
+              <div class="preset" style="background:#0a1628;color:#4a90e2;" onclick="applyPreset('navy',this)">Navy</div>
+              <div class="preset" style="background:#1a0a00;color:#ff6b2b;" onclick="applyPreset('sunset',this)">Sunset</div>
+              <div class="preset" style="background:#f0f4f0;color:#2d6a2d;" onclick="applyPreset('forest',this)">Forest</div>
+              <div class="preset" style="background:#1a0a2e;color:#9b59b6;" onclick="applyPreset('purple',this)">Purple</div>
+              <div class="preset" style="background:#0d0800;color:#f4c542;" onclick="applyPreset('gold',this)">Gold</div>
+              <div class="preset" style="background:#fff0f0;color:#c00;" onclick="applyPreset('rose',this)">Rose</div>
+            </div>
+            <div class="color-row"><label>Background</label><input type="color" id="c-bg" value="#fafaf8" oninput="updateColor('bg',this.value)"><span class="color-val" id="cv-bg">#fafaf8</span></div>
+            <div class="color-row"><label>Body Text</label><input type="color" id="c-text" value="#0a0a0a" oninput="updateColor('text',this.value)"><span class="color-val" id="cv-text">#0a0a0a</span></div>
+            <div class="color-row"><label>Nav Background</label><input type="color" id="c-nav" value="#0a0a0a" oninput="updateColor('nav',this.value)"><span class="color-val" id="cv-nav">#0a0a0a</span></div>
+            <div class="color-row"><label>Accent Color</label><input type="color" id="c-accent" value="#ff4d00" oninput="updateColor('accent',this.value)"><span class="color-val" id="cv-accent">#ff4d00</span></div>
+            <div class="color-row"><label>Card Background</label><input type="color" id="c-card" value="#ffffff" oninput="updateColor('card',this.value)"><span class="color-val" id="cv-card">#ffffff</span></div>
+            <div class="color-row"><label>Border Color</label><input type="color" id="c-border" value="#e8e6e0" oninput="updateColor('border',this.value)"><span class="color-val" id="cv-border">#e8e6e0</span></div>
+            <div class="color-row"><label>Price Color</label><input type="color" id="c-price" value="#0a0a0a" oninput="updateColor('price',this.value)"><span class="color-val" id="cv-price">#0a0a0a</span></div>
+            <div class="color-row"><label>Discount Badge</label><input type="color" id="c-discount" value="#00875a" oninput="updateColor('discount',this.value)"><span class="color-val" id="cv-discount">#00875a</span></div>
+          </div>
+        </div>
+        <!-- Typography -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🔤 Typography</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>Heading Font</label>
+              <select id="f-heading" onchange="updateFont('heading',this.value)">
+                <option value="'Syne',sans-serif">Syne — Modern Bold</option>
+                <option value="'Bebas Neue',sans-serif">Bebas Neue — Editorial</option>
+                <option value="'Playfair Display',serif">Playfair Display — Luxury</option>
+                <option value="'Oswald',sans-serif">Oswald — Condensed</option>
+                <option value="'Anton',sans-serif">Anton — Impact</option>
+                <option value="'Montserrat',sans-serif">Montserrat — Clean</option>
+              </select>
+            </div>
+            <div class="prop-field"><label>Body Font</label>
+              <select id="f-body" onchange="updateFont('body',this.value)">
+                <option value="'DM Sans',sans-serif">DM Sans — Clean</option>
+                <option value="'Lato',sans-serif">Lato — Classic</option>
+                <option value="'Nunito',sans-serif">Nunito — Friendly</option>
+                <option value="'Poppins',sans-serif">Poppins — Trendy</option>
+                <option value="'Source Sans 3',sans-serif">Source Sans 3</option>
+              </select>
+            </div>
+            <div class="prop-field"><label>Base Font Size</label>
+              <select id="f-size" onchange="updateFontSize(this.value)">
+                <option value="13px">13px — Compact</option>
+                <option value="14px">14px — Standard</option>
+                <option value="15px">15px — Large</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <!-- Branding -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🏷️ Branding</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>Store Name</label><input type="text" id="b-name" placeholder="QuickCart" oninput="updateBranding()"></div>
+            <div class="prop-field"><label>Accent Word</label><input type="text" id="b-accent" placeholder="Cart" oninput="updateBranding()"></div>
+            <div class="prop-field"><label>Tagline</label><input type="text" id="b-tagline" placeholder="Nigeria's #1 Deal Finder" oninput="updateBranding()"></div>
+            <div class="prop-field"><label>Logo Image URL</label><input type="url" id="b-logo-url" placeholder="https://…" oninput="updateBranding()"></div>
+            <div class="prop-field"><label>Favicon Emoji</label><input type="text" id="b-favicon" placeholder="🛒" maxlength="2" oninput="updateBranding()"></div>
+          </div>
+        </div>
+        <!-- Hero Section -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🦸 Hero Section</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>Headline (use | for line breaks)</label><textarea id="h-headline" rows="3" placeholder="FIND THE|BEST DEALS|IN NIGERIA." oninput="updateHero()"></textarea></div>
+            <div class="prop-field"><label>Subtext</label><textarea id="h-subtext" rows="2" oninput="updateHero()"></textarea></div>
+            <div class="prop-field"><label>Primary Button Text</label><input type="text" id="h-cta1" oninput="updateHero()"></div>
+            <div class="prop-field"><label>Secondary Button Text</label><input type="text" id="h-cta2" oninput="updateHero()"></div>
+          </div>
+        </div>
+        <!-- Ticker -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">📡 Ticker Bar</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>Ticker Items (comma-separated)</label><textarea id="t-items" rows="4" placeholder="🔥 iPhone 17 Pro Max — ₦2.7M ↓12%, ⚡ PS5 — ₦650k" oninput="updateTicker()"></textarea></div>
+          </div>
+        </div>
+        <!-- Layout -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">📐 Layout</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>Product Button Mode</label>
+              <select id="l-btnmode" onchange="updateLayout()">
+                <option value="both">Add to Cart + View Best Deals</option>
+                <option value="cart">Add to Cart Only</option>
+                <option value="deals">View Best Deals Only</option>
+              </select>
+            </div>
+            <div class="prop-field"><label>Cards Per Row (Desktop)</label>
+              <select id="l-cols" onchange="updateLayout()">
+                <option value="4">4 Cards</option>
+                <option value="3">3 Cards (Larger)</option>
+                <option value="5">5 Cards (Compact)</option>
+              </select>
+            </div>
+            <div class="prop-field"><label>Card Style</label>
+              <select id="l-cardstyle" onchange="updateLayout()">
+                <option value="default">Default (Hover border)</option>
+                <option value="shadow">Shadow Cards</option>
+                <option value="flat">Flat (Always bordered)</option>
+              </select>
+            </div>
+            <div style="margin-top:10px;">
+              <div class="toggle-row"><span>Show Hero Banner</span><label class="toggle"><input type="checkbox" id="l-hero" checked onchange="updateLayout()"><span class="toggle-sl"></span></label></div>
+              <div class="toggle-row"><span>Show Ticker Bar</span><label class="toggle"><input type="checkbox" id="l-ticker" checked onchange="updateLayout()"><span class="toggle-sl"></span></label></div>
+              <div class="toggle-row"><span>Show Categories</span><label class="toggle"><input type="checkbox" id="l-cats" checked onchange="updateLayout()"><span class="toggle-sl"></span></label></div>
+              <div class="toggle-row"><span>Show Promo Banner</span><label class="toggle"><input type="checkbox" id="l-promo" checked onchange="updateLayout()"><span class="toggle-sl"></span></label></div>
+            </div>
+          </div>
+        </div>
+        <!-- Social -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🔗 Social & Analytics</div>
+          <div class="prop-section-body">
+            <div class="prop-field"><label>WhatsApp Number</label><input type="text" id="s-wa" placeholder="2348012345678" oninput="markDirty()"></div>
+            <div class="prop-field"><label>Instagram URL</label><input type="url" id="s-ig" oninput="markDirty()"></div>
+            <div class="prop-field"><label>Twitter/X URL</label><input type="url" id="s-tw" oninput="markDirty()"></div>
+            <div class="prop-field"><label>Facebook URL</label><input type="url" id="s-fb" oninput="markDirty()"></div>
+            <div class="prop-field"><label>Google Analytics ID</label><input type="text" id="s-ga" placeholder="G-XXXXXXXXXX" oninput="markDirty()"></div>
+          </div>
+        </div>
+        <!-- Custom CSS -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">💻 Custom CSS</div>
+          <div class="prop-section-body">
+            <div class="prop-field">
+              <label>Inject CSS</label>
+              <textarea id="s-css" rows="8" style="font-family:'DM Mono',monospace;font-size:11px;background:#1a1a1a;color:#4ade80;" placeholder="/* .hero { background: red; } */" oninput="markDirty()"></textarea>
+            </div>
+          </div>
+        </div>
+        <!-- Backup -->
+        <div class="prop-section">
+          <div class="prop-section-hd" onclick="toggleProp(this)">🛠 Backup & Reset</div>
+          <div class="prop-section-body" style="display:flex;flex-direction:column;gap:7px;">
+            <button onclick="exportConfig()" style="padding:8px;background:var(--grey1);border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;">⬇ Export Config JSON</button>
+            <button onclick="importConfig()" style="padding:8px;background:var(--grey1);border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;">⬆ Import Config JSON</button>
+            <button onclick="resetConfig()" style="padding:8px;background:#fff5f5;border:1px solid #fcc;color:#c00;font-size:11px;font-weight:700;cursor:pointer;">↺ Reset to Defaults</button>
+            <input type="file" id="import-file" accept=".json" style="display:none;" onchange="handleImport(this)">
+          </div>
+        </div>
+      </div>
+
+      <!-- SEO TAB -->
+      <div id="tab-seo" style="display:none;padding:16px;">
+        <div class="prop-field"><label>Page Title</label><input type="text" id="seo-title" oninput="markDirty()"></div>
+        <div class="prop-field"><label>Meta Description</label><textarea id="seo-desc" rows="3" oninput="markDirty()"></textarea></div>
+        <div class="prop-field"><label>Copyright Text</label><input type="text" id="seo-copy" oninput="markDirty()"></div>
+        <div class="prop-field"><label>Footer Tagline</label><input type="text" id="seo-footer" oninput="markDirty()"></div>
+        <div style="background:var(--grey1);border:1px solid var(--border);padding:12px;margin-top:12px;">
+          <div style="font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;">Preview (Google SERP)</div>
+          <div style="font-size:14px;color:#1a0dab;font-weight:500;" id="seo-preview-title">Your Store — QuickCart</div>
+          <div style="font-size:11px;color:#006621;">quickcart.ng</div>
+          <div style="font-size:12px;color:#545454;margin-top:2px;" id="seo-preview-desc">Your store description appears here.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-bar">
+      <span style="font-size:10px;color:#666;font-weight:600;letter-spacing:.06em;text-transform:uppercase;">Preview</span>
+      <span class="preview-zoom" id="zoom-label">100%</span>
+      <button onclick="zoom(-10)" style="background:none;border:1px solid #333;color:#888;padding:3px 8px;font-size:13px;cursor:pointer;">−</button>
+      <button onclick="zoom(10)" style="background:none;border:1px solid #333;color:#888;padding:3px 8px;font-size:13px;cursor:pointer;">+</button>
+      <span style="font-size:10px;color:#444;margin-left:8px;">Click any element in the preview to edit it</span>
+    </div>
+    <div class="iframe-wrap" id="iframe-wrap">
+      <iframe id="preview-iframe" src="about:blank" title="Store Preview" style="width:100%;height:100%;min-height:600px;"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Edit hint toast -->
+<div class="edit-hint" id="edit-hint"></div>
+
+<!-- Status bar -->
+<div class="status-bar">
+  <span class="status-item green" id="st-saved">✓ Saved</span>
+  <span class="status-item" id="st-user">—</span>
+  <span class="status-item" id="st-device">Desktop</span>
+  <span style="margin-left:auto;" class="status-item">QuickCart Page Editor v2.0</span>
+</div>
+
+<script>
+var FB='https://sneakerai-c96f0-default-rtdb.firebaseio.com';
+var _user=localStorage.getItem('qc_logged_user')||'admin';
+var _ns=(!_user||_user==='admin')?FB:FB+'/users/'+encodeURIComponent(_user);
+var _settingsUrl=_ns+'/settings/page_config.json';
+
+document.getElementById('st-user').textContent=_user;
+
+var _cfg={};
+var _dirty=false;
+var _history=[];var _histIdx=-1;
+var _zoomLevel=100;
+var _device='desktop';
+
+// ─── LAYERS ─────────────────────────────────────────────────────
+var LAYERS=[
+  {id:'ticker',name:'Ticker Bar',ico:'📡',visible:true},
+  {id:'hero',name:'Hero Banner',ico:'🦸',visible:true},
+  {id:'cats',name:'Category Grid',ico:'📦',visible:true},
+  {id:'products',name:'Products Grid',ico:'🛒',visible:true},
+  {id:'promo',name:'Promo Banner',ico:'📣',visible:true},
+  {id:'stores',name:'Partner Stores',ico:'🏪',visible:true},
+  {id:'newsletter',name:'Newsletter Strip',ico:'📧',visible:true},
+  {id:'footer',name:'Footer',ico:'🦶',visible:true},
+];
+
+function renderLayers(){
+  var list=document.getElementById('layers-list');
+  list.innerHTML=LAYERS.map(function(l){
+    return '<div class="layer-item" draggable="true" data-id="'+l.id+'" onclick="selectLayer(\''+l.id+'\')">'
+      +'<span class="layer-drag">⠿</span>'
+      +'<span class="layer-ico">'+l.ico+'</span>'
+      +'<span class="layer-name">'+l.name+'</span>'
+      +'<button class="layer-vis" onclick="toggleLayer(event,\''+l.id+'\')" title="Toggle visibility">'+(l.visible?'👁':'🚫')+'</button>'
+      +'</div>';
+  }).join('');
+  setupLayerDnD();
+}
+
+function selectLayer(id){
+  document.querySelectorAll('.layer-item').forEach(function(el){el.classList.remove('selected');});
+  var el=document.querySelector('[data-id="'+id+'"]');
+  if(el)el.classList.add('selected');
+  // Scroll to that section in iframe
+  try{
+    var iframeEl=document.getElementById('preview-iframe');
+    iframeEl.contentWindow.postMessage({action:'scrollToSection',id:id},'*');
+  }catch(e){}
+  showHint('Editing: '+id+' section');
+}
+
+function toggleLayer(e,id){
+  e.stopPropagation();
+  var layer=LAYERS.find(function(l){return l.id===id;});
+  if(!layer)return;
+  layer.visible=!layer.visible;
+  renderLayers();
+  if(!_cfg.sections)_cfg.sections={};
+  _cfg.sections[id]=layer.visible;
+  applyToIframe();
+  markDirty();
+}
+
+function setupLayerDnD(){
+  var items=document.querySelectorAll('.layer-item');
+  var dragSrc=null;
+  items.forEach(function(item){
+    item.addEventListener('dragstart',function(){dragSrc=this;this.style.opacity='.4';});
+    item.addEventListener('dragend',function(){this.style.opacity='1';dragSrc=null;});
+    item.addEventListener('dragover',function(e){e.preventDefault();});
+    item.addEventListener('drop',function(e){
+      e.preventDefault();
+      if(!dragSrc||dragSrc===this)return;
+      var ids=LAYERS.map(function(l){return l.id;});
+      var srcId=dragSrc.dataset.id;var tgtId=this.dataset.id;
+      var srcIdx=ids.indexOf(srcId);var tgtIdx=ids.indexOf(tgtId);
+      if(srcIdx<0||tgtIdx<0)return;
+      var removed=LAYERS.splice(srcIdx,1)[0];
+      LAYERS.splice(tgtIdx,0,removed);
+      renderLayers();
+      markDirty();
+    });
+  });
+}
+
+// ─── PROPERTY PANELS ────────────────────────────────────────────
+function toggleProp(hd){
+  var body=hd.nextElementSibling;
+  if(!body)return;
+  var isOpen=body.style.display!=='none';
+  body.style.display=isOpen?'none':'block';
+  hd.style.color=isOpen?'var(--ink3)':'var(--ink)';
+}
+// Open all by default
+document.querySelectorAll('.prop-section-body').forEach(function(b){b.style.display='block';});
+
+// ─── TABS ───────────────────────────────────────────────────────
+function switchTab(name,btn){
+  ['layers','design','seo'].forEach(function(t){
+    document.getElementById('tab-'+t).style.display=t===name?'block':'none';
+  });
+  document.querySelectorAll('.lp-tab').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+}
+
+// ─── DEVICE ─────────────────────────────────────────────────────
+function setDevice(dev){
+  _device=dev;
+  document.querySelectorAll('[id^="dev-"]').forEach(function(b){b.classList.remove('on');});
+  document.getElementById('dev-'+dev).classList.add('on');
+  var iframe=document.getElementById('preview-iframe');
+  var wrap=document.getElementById('iframe-wrap');
+  document.getElementById('st-device').textContent=dev.charAt(0).toUpperCase()+dev.slice(1);
+  if(dev==='desktop'){iframe.style.width='100%';iframe.style.minHeight='600px';}
+  else if(dev==='tablet'){iframe.style.width='768px';iframe.style.minHeight='1024px';}
+  else{iframe.style.width='390px';iframe.style.minHeight='844px';}
+}
+
+// ─── ZOOM ───────────────────────────────────────────────────────
+function zoom(delta){
+  _zoomLevel=Math.min(150,Math.max(50,_zoomLevel+delta));
+  var wrap=document.getElementById('iframe-wrap');
+  var iframe=document.getElementById('preview-iframe');
+  iframe.style.transform='scale('+(_zoomLevel/100)+')';
+  iframe.style.transformOrigin='top center';
+  document.getElementById('zoom-label').textContent=_zoomLevel+'%';
+}
+
+// ─── COLOR UPDATES ───────────────────────────────────────────────
+function updateColor(key,val){
+  document.getElementById('cv-'+key).textContent=val;
+  if(!_cfg.colors)_cfg.colors={};
+  _cfg.colors[key]=val;
+  applyToIframe();markDirty();
+}
+
+var COLOR_PRESETS={
+  dark:{bg:'#0d0d0d',text:'#ffffff',nav:'#0a0a0a',accent:'#ff4d00',card:'#1a1a1a',border:'#2a2a2a'},
+  light:{bg:'#fafaf8',text:'#0a0a0a',nav:'#ffffff',accent:'#ff4d00',card:'#ffffff',border:'#e8e6e0'},
+  navy:{bg:'#0a1628',text:'#e8eaf6',nav:'#0a1628',accent:'#4a90e2',card:'#0f2040',border:'#1e3a5f'},
+  sunset:{bg:'#1a0a00',text:'#fff3e0',nav:'#1a0a00',accent:'#ff6b2b',card:'#2a1500',border:'#3d2000'},
+  forest:{bg:'#f0f4f0',text:'#1a2e1a',nav:'#1a3a1a',accent:'#2d6a2d',card:'#ffffff',border:'#c8d8c8'},
+  purple:{bg:'#1a0a2e',text:'#f3e5f5',nav:'#12001e',accent:'#9b59b6',card:'#250a40',border:'#4a1a6a'},
+  gold:{bg:'#0d0800',text:'#fff8e1',nav:'#0d0800',accent:'#f4c542',card:'#1a1200',border:'#2a2000'},
+  rose:{bg:'#fff5f5',text:'#3d0000',nav:'#1a0000',accent:'#e53935',card:'#ffffff',border:'#ffd0d0'},
+};
+
+function applyPreset(name,el){
+  document.querySelectorAll('.preset').forEach(function(p){p.classList.remove('sel');});
+  el.classList.add('sel');
+  var p=COLOR_PRESETS[name];if(!p)return;
+  if(!_cfg.colors)_cfg.colors={};
+  Object.assign(_cfg.colors,p);
+  // Update color inputs
+  var map={bg:'c-bg',text:'c-text',nav:'c-nav',accent:'c-accent',card:'c-card',border:'c-border'};
+  Object.entries(map).forEach(function(e){
+    var inp=document.getElementById(e[1]);
+    if(inp&&p[e[0]]){inp.value=p[e[0]];document.getElementById('cv-'+e[0]).textContent=p[e[0]];}
+  });
+  applyToIframe();markDirty();
+}
+
+// ─── FONT UPDATES ────────────────────────────────────────────────
+function updateFont(type,val){
+  if(!_cfg.fonts)_cfg.fonts={};
+  _cfg.fonts[type]=val;
+  applyToIframe();markDirty();
+}
+function updateFontSize(val){
+  if(!_cfg.fonts)_cfg.fonts={};
+  _cfg.fonts.size=val;
+  applyToIframe();markDirty();
+}
+
+// ─── BRANDING ────────────────────────────────────────────────────
+function updateBranding(){
+  _cfg.logo=document.getElementById('b-name').value||'QuickCart';
+  _cfg.logoAccent=document.getElementById('b-accent').value||'Cart';
+  _cfg.tagline=document.getElementById('b-tagline').value;
+  _cfg.logoImage=document.getElementById('b-logo-url').value;
+  _cfg.faviconEmoji=document.getElementById('b-favicon').value;
+  applyToIframe();markDirty();
+}
+
+// ─── HERO ────────────────────────────────────────────────────────
+function updateHero(){
+  _cfg.heroHeadline=document.getElementById('h-headline').value;
+  _cfg.heroPara=document.getElementById('h-subtext').value;
+  _cfg.heroCta1=document.getElementById('h-cta1').value;
+  _cfg.heroCta2=document.getElementById('h-cta2').value;
+  applyToIframe();markDirty();
+}
+
+// ─── TICKER ──────────────────────────────────────────────────────
+function updateTicker(){
+  _cfg.ticker=document.getElementById('t-items').value;
+  applyToIframe();markDirty();
+}
+
+// ─── LAYOUT ──────────────────────────────────────────────────────
+function updateLayout(){
+  _cfg.btnMode=document.getElementById('l-btnmode').value;
+  _cfg.cardsPerRow=document.getElementById('l-cols').value;
+  _cfg.cardStyle=document.getElementById('l-cardstyle').value;
+  if(!_cfg.sections)_cfg.sections={};
+  _cfg.sections.hero=document.getElementById('l-hero').checked;
+  _cfg.sections.ticker=document.getElementById('l-ticker').checked;
+  _cfg.sections.cats=document.getElementById('l-cats').checked;
+  _cfg.sections.promo=document.getElementById('l-promo').checked;
+  // Sync layer visibility
+  ['hero','ticker','cats','promo'].forEach(function(id){
+    var layer=LAYERS.find(function(l){return l.id===id;});
+    if(layer)layer.visible=_cfg.sections[id]!==false;
+  });
+  renderLayers();
+  applyToIframe();markDirty();
+}
+
+// ─── APPLY TO IFRAME ─────────────────────────────────────────────
+function applyToIframe(){
+  try{
+    var iframe=document.getElementById('preview-iframe');
+    iframe.contentWindow.postMessage({action:'applyConfig',cfg:_cfg},'*');
+  }catch(e){}
+}
+
+// ─── DIRTY STATE ─────────────────────────────────────────────────
+function markDirty(){
+  _dirty=true;
+  document.getElementById('unsaved-badge').style.display='inline-block';
+  document.getElementById('st-saved').textContent='● Unsaved changes';
+  document.getElementById('st-saved').className='status-item orange';
+  // Push to history
+  _history=_history.slice(0,_histIdx+1);
+  _history.push(JSON.parse(JSON.stringify(_cfg)));
+  _histIdx=_history.length-1;
+}
+
+function historyUndo(){if(_histIdx>0){_histIdx--;_cfg=JSON.parse(JSON.stringify(_history[_histIdx]));populateFromConfig();applyToIframe();}}
+function historyRedo(){if(_histIdx<_history.length-1){_histIdx++;_cfg=JSON.parse(JSON.stringify(_history[_histIdx]));populateFromConfig();applyToIframe();}}
+
+// ─── SAVE ────────────────────────────────────────────────────────
+async function saveAndPublish(){
+  // Add SEO fields
+  _cfg.seoTitle=document.getElementById('seo-title').value;
+  _cfg.seoDesc=document.getElementById('seo-desc').value;
+  _cfg.footerCopy=document.getElementById('seo-copy').value;
+  _cfg.footerTagline=document.getElementById('seo-footer').value;
+  _cfg.waLink=document.getElementById('s-wa').value;
+  _cfg.igLink=document.getElementById('s-ig').value;
+  _cfg.twLink=document.getElementById('s-tw').value;
+  _cfg.fbLink=document.getElementById('s-fb').value;
+  _cfg.gaId=document.getElementById('s-ga').value;
+  _cfg.customCss=document.getElementById('s-css').value;
+  try{
+    await fetch(_settingsUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(_cfg)});
+    _dirty=false;
+    document.getElementById('unsaved-badge').style.display='none';
+    document.getElementById('st-saved').textContent='✓ Saved';
+    document.getElementById('st-saved').className='status-item green';
+    showHint('✅ Changes published to your store!');
+    // Reload iframe to show live version
+    loadPreview();
+  }catch(e){showHint('❌ Save failed. Check connection.');}
+}
+
+// ─── LOAD FROM FIREBASE ──────────────────────────────────────────
+async function loadConfig(){
+  try{
+    var r=await fetch(_settingsUrl);
+    if(!r.ok)return;
+    var cfg=await r.json();
+    if(!cfg)return;
+    _cfg=cfg;
+    _history=[JSON.parse(JSON.stringify(_cfg))];_histIdx=0;
+    populateFromConfig();
+  }catch(e){}
+}
+
+function populateFromConfig(){
+  var c=_cfg;
+  if(c.colors){
+    var keys=['bg','text','nav','accent','card','border','price','discount'];
+    var fieldMap={bg:'c-bg',text:'c-text',nav:'c-nav',accent:'c-accent',card:'c-card',border:'c-border',price:'c-price',discount:'c-discount'};
+    keys.forEach(function(k){
+      if(c.colors[k]){
+        var inp=document.getElementById(fieldMap[k]);
+        if(inp)inp.value=c.colors[k];
+        var val=document.getElementById('cv-'+k);
+        if(val)val.textContent=c.colors[k];
+      }
+    });
+  }
+  if(c.logo)document.getElementById('b-name').value=c.logo;
+  if(c.logoAccent)document.getElementById('b-accent').value=c.logoAccent;
+  if(c.tagline)document.getElementById('b-tagline').value=c.tagline;
+  if(c.logoImage)document.getElementById('b-logo-url').value=c.logoImage;
+  if(c.faviconEmoji)document.getElementById('b-favicon').value=c.faviconEmoji;
+  if(c.heroHeadline)document.getElementById('h-headline').value=c.heroHeadline;
+  if(c.heroPara)document.getElementById('h-subtext').value=c.heroPara;
+  if(c.heroCta1)document.getElementById('h-cta1').value=c.heroCta1;
+  if(c.heroCta2)document.getElementById('h-cta2').value=c.heroCta2;
+  if(c.ticker)document.getElementById('t-items').value=c.ticker;
+  if(c.btnMode)document.getElementById('l-btnmode').value=c.btnMode;
+  if(c.cardsPerRow)document.getElementById('l-cols').value=c.cardsPerRow;
+  if(c.cardStyle)document.getElementById('l-cardstyle').value=c.cardStyle;
+  if(c.sections){
+    ['hero','ticker','cats','promo'].forEach(function(id){
+      var el=document.getElementById('l-'+id);
+      if(el)el.checked=c.sections[id]!==false;
+    });
+  }
+  if(c.seoTitle)document.getElementById('seo-title').value=c.seoTitle;
+  if(c.seoDesc)document.getElementById('seo-desc').value=c.seoDesc;
+  if(c.footerCopy)document.getElementById('seo-copy').value=c.footerCopy;
+  if(c.footerTagline)document.getElementById('seo-footer').value=c.footerTagline;
+  if(c.waLink)document.getElementById('s-wa').value=c.waLink;
+  if(c.igLink)document.getElementById('s-ig').value=c.igLink;
+  if(c.twLink)document.getElementById('s-tw').value=c.twLink;
+  if(c.fbLink)document.getElementById('s-fb').value=c.fbLink;
+  if(c.gaId)document.getElementById('s-ga').value=c.gaId;
+  if(c.customCss)document.getElementById('s-css').value=c.customCss;
+}
+
+// ─── IFRAME MESSAGES ─────────────────────────────────────────────
+window.addEventListener('message',function(e){
+  if(!e.data)return;
+  if(e.data.action==='elementClicked'){
+    showHint('Editing: '+e.data.element);
+    // Auto-switch to relevant section
+    switchTab('design',document.querySelectorAll('.lp-tab')[1]);
+  }
+  if(e.data.action==='configRequest'){
+    applyToIframe();
+  }
+});
+
+// ─── LOAD PREVIEW ────────────────────────────────────────────────
+function loadPreview(){
+  var iframe=document.getElementById('preview-iframe');
+  var storeUrl='store.html?preview=1&t='+Date.now();
+  iframe.src=storeUrl;
+  document.getElementById('url-bar').value=storeUrl;
+  iframe.onload=function(){
+    setTimeout(applyToIframe,300);
+    // Inject click listener into iframe
+    try{
+      iframe.contentWindow.postMessage({action:'enableEditMode'},'*');
+    }catch(e){}
+  };
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function showHint(msg){
+  var el=document.getElementById('edit-hint');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(window._hintTimer);
+  window._hintTimer=setTimeout(function(){el.classList.remove('show');},2500);
+}
+function openStore(){
+  var u=(!_user||_user==='admin')?'store.html':'store.html?user='+encodeURIComponent(_user);
+  window.open(u,'_blank');
+}
+function goBack(){
+  if(window.parent&&window.parent!==window&&window.parent.qcNavigate){
+    window.parent.qcNavigate('/dashboard');
+  }else{window.location.href='admin.html';}
+}
+function exportConfig(){
+  var b=new Blob([JSON.stringify(_cfg,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='page-config.json';a.click();
+}
+function importConfig(){document.getElementById('import-file').click();}
+function handleImport(inp){
+  var file=inp.files[0];if(!file)return;
+  var r=new FileReader();
+  r.onload=function(e){try{_cfg=JSON.parse(e.target.result);populateFromConfig();applyToIframe();markDirty();showHint('Config imported!');}catch(err){showHint('Invalid JSON file');}};
+  r.readAsText(file);
+}
+function resetConfig(){
+  if(!confirm('Reset all page settings to defaults?'))return;
+  _cfg={};populateFromConfig();applyToIframe();markDirty();showHint('Reset to defaults');
+}
+
+// ─── SEO PREVIEW ─────────────────────────────────────────────────
+document.getElementById('seo-title').addEventListener('input',function(){
+  document.getElementById('seo-preview-title').textContent=this.value||'Your Store — QuickCart';
+});
+document.getElementById('seo-desc').addEventListener('input',function(){
+  document.getElementById('seo-preview-desc').textContent=this.value||'Your store description appears here.';
+});
+
+// ─── RESIZE HANDLE ───────────────────────────────────────────────
+(function(){
+  var handle=document.getElementById('resize-handle');
+  var panel=document.getElementById('left-panel');
+  var layout=document.querySelector('.editor-layout');
+  var dragging=false,startX=0,startW=0;
+  handle.addEventListener('mousedown',function(e){
+    dragging=true;startX=e.clientX;startW=panel.offsetWidth;
+    handle.classList.add('dragging');e.preventDefault();
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!dragging)return;
+    var w=Math.min(480,Math.max(220,startW+(e.clientX-startX)));
+    panel.style.width=w+'px';layout.style.gridTemplateColumns=w+'px 1fr';
+  });
+  document.addEventListener('mouseup',function(){dragging=false;handle.classList.remove('dragging');});
+})();
+
+// ─── INIT ────────────────────────────────────────────────────────
+renderLayers();
+loadConfig();
+loadPreview();
+</script>
+</body>
+</html>
